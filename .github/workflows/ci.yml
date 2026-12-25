@@ -46,7 +46,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: dropbear86-elks
+          name: dropbear-elks
           path: |
             ssh
             test-crypto/mathtest
