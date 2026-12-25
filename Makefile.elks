@@ -61,7 +61,7 @@ LTC_OBJS = $(addprefix $(OBJDIR)/ltc/,$(addsuffix .o,$(LTC_SRCS)))
 
 # Build identity for `ssh -V`.  Regenerated every make but only rewritten
 # when the commit (or dirty state) changes, so it doesn't force rebuilds.
-DB86_VERSION := $(shell git describe --always --dirty 2>/dev/null || echo unknown)$(TIMING_SUFFIX)
+DB86_VERSION := $(shell git describe --tags --always --dirty 2>/dev/null || echo unknown)$(TIMING_SUFFIX)
 
 .PHONY: all clean FORCE
 
