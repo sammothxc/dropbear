@@ -33,7 +33,7 @@ Local build knobs (algorithms enabled, feature toggles, buffer sizes) live in `l
 With [ept](https://github.com/sammothxc/ept), after `net start`:
 
 ```
-ept install dropbear
+ept install ssh
 ```
 
 That installs `/bin/ssh`. Or copy `ssh` into `/bin/` on an ELKS filesystem (loop-mount the disk image, `cp`, `chmod 755`) or transfer it over FTP from a running system:

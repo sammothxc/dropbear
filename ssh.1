@@ -1,0 +1,72 @@
+.TH SSH 1
+.SH NAME
+ssh \- SSH client for ELKS, based on Dropbear
+.SH SYNOPSIS
+\fBssh\fR [\fIoptions\fR] [\fIuser\fR@]\fIhost\fR[/\fIport\fR] [\fIcommand\fR]
+.SH DESCRIPTION
+\fBssh\fR logs in to \fIhost\fR over SSH-2 and runs a shell there, or
+\fIcommand\fR if one is given. \fIhost\fR is a name (looked up with DNS)
+or an IP address. Start networking first (\fBnet start\fR).
+.PP
+It uses Curve25519 key exchange, Ed25519 host keys and
+ChaCha20-Poly1305, so the server must offer those; current OpenSSH does.
+Logging in by password is what works in practice.
+.PP
+It is slow to start on an 8088: ELKS takes about a minute to load it,
+and connecting takes about 3 minutes at 4.77 MHz before the password
+prompt. After that, typing is quick.
+.SH OPTIONS
+.TP 12
+.B \-y
+Accept the host key if it is unknown. Without it, \fBssh\fR asks.
+\fB\-y \-y\fR skips host key checking altogether (caution).
+.TP
+.BI \-p " port"
+Connect to \fIport\fR instead of 22.
+.TP
+.BI \-l " user"
+Log in as \fIuser\fR.
+.TP
+.B \-t
+Allocate a terminal on the server, even with a \fIcommand\fR.
+.TP
+.B \-T
+Do not allocate a terminal.
+.TP
+.B \-N
+Run no remote command.
+.TP
+.B \-q
+Do not show the server's banner.
+.TP
+.BI \-i " file"
+Use this private key (default ~/.ssh/id_dropbear).
+.TP
+.BI \-K " secs"
+Send a keepalive this often (0, the default, never).
+.TP
+.BI \-I " secs"
+Disconnect after this long idle (0, the default, never).
+.TP
+.B \-V
+Show the version.
+.SH ENVIRONMENT
+.TP 20
+.B DROPBEAR_PASSWORD
+the password to log in with, instead of asking
+.SH FILES
+.TP 20
+.I ~/.ssh/known_hosts
+host keys accepted before
+.TP
+.I /etc/dropbear.seed
+saved random seed
+.SH BUGS
+ELKS has no source of real randomness, so the keys \fBssh\fR makes are
+weaker than they should be, most of all on the first connection after
+installing. Do not use it to reach anything that matters.
+.PP
+OpenSSH drops a login that is not finished 2 minutes after connecting,
+which leaves about 30 seconds to type the password on a 4.77 MHz 8088.
+.SH SEE ALSO
+https://github.com/sammothxc/dropbear
