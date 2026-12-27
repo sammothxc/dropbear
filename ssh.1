@@ -12,9 +12,8 @@ It uses Curve25519 key exchange, Ed25519 host keys and
 ChaCha20-Poly1305, so the server must offer those; current OpenSSH does.
 Logging in by password is what works in practice.
 .PP
-It is slow to start on an 8088: ELKS takes about a minute to load it,
-and connecting takes about 3 minutes at 4.77 MHz before the password
-prompt. After that, typing is quick.
+It is slow to connect on an 8088: near 2 minutes at 4.77 MHz before the
+password prompt. After that, typing is quick.
 .SH OPTIONS
 .TP 12
 .B \-y

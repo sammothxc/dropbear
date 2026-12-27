@@ -12,7 +12,7 @@ To the extent I've been able to check, this is the first SSH client for ELKS on 
 - KEX (Curve25519), host-key verify (Ed25519), and cipher (ChaCha20-Poly1305) all work.
 - Verified end-to-end in QEMU (`hd32-fat.img` from ELKS 0.9.2, `ne2k_isa`).
 - Verified end-to-end on real hardware: Compaq Portable Plus (8088 @ 4.77 MHz). Reaches the password prompt, authenticates, opens an interactive session.
-- Connecting takes about 3 minutes on a 4.77 MHz 8088, down from ~35. See "Performance" below.
+- Connecting takes a little over 2 minutes on a 4.77 MHz 8088, down from ~35 minutes. See "Performance" below.
 
 ## Building
 
@@ -61,11 +61,13 @@ On a 4.77 MHz 8088 (Compaq Portable Plus), measured on real hardware:
 
 | | Original (portable C) | Now |
 |---|---|---|
-| Connect, start to password prompt | ~35 min | ~3 min |
+| Connect, start to password prompt | ~35 min | ~2 min 10 s* |
 | Curve25519 scalar multiplication | 1079 s | 31 s |
-| Ed25519 host-key signature verify | not timed* | 47 s |
+| Ed25519 host-key signature verify | not timed** | 47 s |
 
-\*Not timed on its own in pure C. With the assembly field arithmetic but the original verify algorithm, it took 136 s.
+\*124 s from `main()` to the prompt, plus about 7 s to load the binary on an ELKS kernel newer than 0.9.2. The two were measured separately; the last full run, on an older kernel, took ~3 min.
+
+\*\*Not timed on its own in pure C. With the assembly field arithmetic but the original verify algorithm, it took 136 s.
 
 What got it there:
 
@@ -73,7 +75,7 @@ What got it there:
 - Faster signature verify (~2.9×). Verification only handles public data, so it uses one shared chain of doublings with signed sliding windows instead of two constant-time ladders. Key generation and signing stay constant-time.
 - No wasted key generation. When Dropbear's guessed key exchange doesn't match the server's first choice, the client reuses the already-generated X25519 key instead of making a new one (saves 31 s).
 
-Of the remaining ~3 minutes, about 55 s is ELKS loading the binary (it reads the ~2,100 relocation entries one at a time), 62 s is two X25519 operations, and 47 s is verifying the server's signature. Interactive traffic after the handshake is symmetric-only (ChaCha20-Poly1305) and usable at keystroke speed.
+Of the remaining time, 62 s is two X25519 operations and 47 s is verifying the server's signature. Loading the binary used to add up to 55 s, because ELKS read its ~2,100 relocation entries one at a time; kernels newer than 0.9.2 read them in chunks ([ELKS #2849](https://github.com/ghaerr/elks/pull/2849)), and `ssh -V` now takes 7.1 s on the Compaq. Interactive traffic after the handshake is symmetric-only (ChaCha20-Poly1305) and usable at keystroke speed.
 
 Build with `make -f Makefile.elks DB86_TIMING=1` for an `ssh` that prints a timestamp at each handshake step and a latency breakdown after each keystroke (`[ks ...]` lines); normal builds leave this out. `test-crypto/mathtest` benchmarks the crypto on its own. Full measurement history is in [`PERF.md`](PERF.md).
 
@@ -82,7 +84,7 @@ Build with `make -f Makefile.elks DB86_TIMING=1` for an `ssh` that prints a time
 - Entropy is weak. ELKS has no `/dev/urandom`; `dbrandom.c` falls back to hashing `getpid() + gettimeofday() + clock() + /bootopts` and a couple of similar sources. A seed persisted in `/etc/dropbear.seed` accumulates entropy across connections, but the first connection after a fresh install is weak (probably 30–40 bits), and it's still no substitute for a real entropy source. Do not use this to reach anything that actually matters. An ELKS-side `/dev/urandom` is the real fix.
 - Server login timeout. OpenSSH drops connections that haven't authenticated within `LoginGraceTime` (default 2 minutes, counted from the TCP connect). The password prompt arrives about 90 s after connecting, which leaves roughly 30 s to type the password; tested working against a stock OpenSSH server on the Compaq.
 - Password auth only in practice. Public-key auth is compiled in, but signing with an Ed25519 key still uses the slow constant-time path and would push past the default 2-minute `LoginGraceTime`; it also hasn't been tested with a private key stored on an ELKS filesystem.
-- Slow startup. ELKS takes about 55 s to load `ssh` before it runs at all (relocation processing), so even `ssh -V` takes nearly a minute on an 8088.
+- Slow startup on ELKS 0.9.2 and older, which process relocations one at a time: even `ssh -V` takes 20 s to a minute on an 8088. Newer kernels take about 7 s.
 
 ## Provenance
 
