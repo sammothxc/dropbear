@@ -318,9 +318,10 @@ void seedrandom() {
 		if (process_file(&hs, DROPBEAR_URANDOM_DEV, INIT_SEED_SIZE, 0) 
 				!= DROPBEAR_SUCCESS) {
 #if DROPBEAR_ELKS_WEAK_RANDOM
-			dropbear_log(LOG_WARNING,
-				"Weak entropy fallback: %s unavailable",
-				DROPBEAR_URANDOM_DEV);
+			/* Normal on ELKS, which has no urandom device: carry on
+			 * with the sources below.  Not logged, since the user
+			 * can't act on it; the weak entropy is documented in
+			 * ssh.1 and README.md. */
 			urandom_seeded = 1;
 #else
 			dropbear_exit("Failure reading random device %s", 
